@@ -1,0 +1,17 @@
+# File che contengono il TESTO dei tweet reali: non vanno su GitHub
+# (le annotazioni PHEME sono CC-BY, ma il contenuto dei tweet appartiene a Twitter/X)
+data/raw/
+data/records.jsonl
+data/synthetic/prompts/
+*.tar.bz2
+*.zip
+
+# Chiavi API, se usate un'AI generativa tramite API: MAI su GitHub
+.env
+
+# File generati da Python e dagli editor
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.vscode/
+.DS_Store

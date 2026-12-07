@@ -1,0 +1,17 @@
+You are helping to build SYNTHETIC training data for a university research project on rumour detection on Twitter during breaking news (2014-2015).
+
+A "rumour" is a claim that was still unverified when it was posted. Below are {n_esempi} REAL rumour tweets, each with data about the account and the first reactions, in JSON Lines format.
+
+Generate {n_nuovi} NEW synthetic rumour tweets in the same format.
+
+Rules:
+1. Do NOT copy or paraphrase the examples. Every new tweet must make a different claim, with different wording.
+2. Maximise variety. Use different fictional breaking-news events (accidents, attacks, natural disasters, political crises, celebrity news, sport), different writing styles (news agency, eyewitness, ordinary user, alarmed, ironic), short and long tweets, with and without capital letters, question and exclamation marks, hashtags and links (written as http://t.co/xxxx).
+3. Vary the metadata across the whole plausible range: from small personal accounts to large media outlets, verified and not verified, new and old accounts, tweets that got almost no replies and tweets that got many.
+4. Keep every value plausible for Twitter in 2014-2015: text of at most 140 characters, account_age_days between 0 and 3200.
+5. Use only fictional people and places. Do not name real private individuals.
+6. Output ONLY the JSON Lines: one JSON object per line, no numbering, no comments, no code fences, with exactly these keys:
+text, followers_count, friends_count, verified, account_age_days, conversation_depth, replies_first_30_min
+
+Examples:
+{esempi}

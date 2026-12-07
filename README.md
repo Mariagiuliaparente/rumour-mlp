@@ -1,0 +1,143 @@
+# Riconoscere i rumour su Twitter con un Multilayer Perceptron, e bilanciare i dati con l'AI generativa
+
+Progetto del corso di Data Mining and Text Analytics, Università IULM, a.a. 2026/27.
+
+Il progetto addestra un Multilayer Perceptron (MLP), scritto da zero in numpy, che distingue i tweet che diffondono **rumour** (informazioni non verificate) dai tweet che riportano notizie verificate durante eventi di breaking news. I dati sono quelli del dataset pubblico PHEME, in cui i rumour sono circa un terzo dei tweet: le classi sono sbilanciate.
+
+Il progetto risponde a due domande:
+
+1. **In che misura** un MLP, addestrato su caratteristiche del testo, dell'account e delle prime reazioni, riesce a distinguere i rumour dalle notizie verificate?
+2. **Quanto funziona l'AI generativa come tecnica di data augmentation?** Confrontiamo il modello addestrato sui dati sbilanciati con lo stesso modello addestrato su dati bilanciati in tre modi: duplicando rumour reali, con SMOTE e con rumour sintetici generati da un'AI generativa.
+
+## Struttura del repository
+
+```
+rumour-mlp/
+├── README.md
+├── LICENSE
+├── ACKNOWLEDGMENTS.md
+├── environment.yml                  # ambiente conda
+├── requirements.txt                 # alternativa con pip
+├── prompts/
+│   └── prompt_template.txt          # istruzioni date all'AI generativa
+├── data/
+│   ├── raw/                         # dati PHEME scaricati (non inclusi, vedi sotto)
+│   ├── features.csv                 # variabili di ogni tweet reale + divisione train/test
+│   └── synthetic/
+│       ├── risposte/                # risposte grezze dell'AI generativa
+│       ├── registro_generazione.md  # modello, data e impostazioni di ogni generazione
+│       ├── esempi_usati.csv         # quali tweet reali sono stati mostrati come esempio
+│       └── synthetic_features.csv   # rumour sintetici dopo i filtri
+├── src/
+│   ├── feature_extractor.py         # dal thread PHEME al record, dal record alle variabili
+│   ├── prepare_features.py          # crea features.csv e fissa la divisione train/test
+│   ├── mlp_classifier.py            # MLP implementato da zero (numpy)
+│   ├── balancing.py                 # oversampling, SMOTE, aggiunta dei sintetici
+│   ├── make_prompts.py              # prepara i prompt per l'AI generativa
+│   ├── build_synthetic.py           # filtra i sintetici e ne misura la qualità
+│   └── train_mlp.py                 # addestramento, valutazione, esperimenti
+└── results/                         # grafici e tabelle generati
+```
+
+## Come riprodurre il progetto
+
+### 1. Requisiti
+
+- [Anaconda](https://www.anaconda.com/download) (o Miniconda)
+- [Visual Studio Code](https://code.visualstudio.com/) con l'estensione Python
+- Git
+
+### 2. Scaricare il repository
+
+```bash
+git clone https://github.com/<utente>/rumour-mlp.git
+cd rumour-mlp
+```
+
+### 3. Creare l'ambiente virtuale con conda
+
+```bash
+conda env create -f environment.yml
+conda activate rumour_mlp
+```
+
+In alternativa, da Anaconda Navigator: *Environments → Import* e selezionare `environment.yml`. In Visual Studio Code, cliccare sulla versione di Python in basso a destra e selezionare l'interprete `rumour_mlp`.
+
+### 4. Eseguire gli esperimenti (dati già inclusi)
+
+`data/features.csv` e `data/synthetic/synthetic_features.csv` sono nel repository, quindi gli esperimenti si possono ripetere subito:
+
+```bash
+# 1. Baseline: MLP sui dati sbilanciati, prestazioni in training e in test
+python src/train_mlp.py
+
+# 2. Baseline lineare (regressione logistica), per confronto
+python src/train_mlp.py --model logistica
+
+# 3. Un singolo metodo di bilanciamento
+python src/train_mlp.py --bilanciamento smote
+python src/train_mlp.py --bilanciamento llm
+
+# 4. Confronto completo: 4 metodi x 5 semi casuali
+python src/train_mlp.py --esperimenti
+
+# 5. Contributo di ciascun gruppo di variabili
+python src/train_mlp.py --confronto
+
+# 6. Robustezza: test su un evento escluso dall'addestramento
+python src/train_mlp.py --test_event germanwings
+```
+
+### 5. Rigenerare tutto da zero (facoltativo)
+
+1. Scaricare l'archivio da [PHEME dataset for Rumour Detection and Veracity Classification](https://figshare.com/articles/dataset/PHEME_dataset_for_Rumour_Detection_and_Veracity_Classification/6392078) ed estrarlo in `data/raw/`.
+2. Estrarre le variabili: `python src/prepare_features.py --data_dir data/raw`
+3. Preparare i prompt: `python src/make_prompts.py`
+4. Incollare ogni prompt di `data/synthetic/prompts/` in un'AI generativa e salvare la risposta in `data/synthetic/risposte/`.
+5. Filtrare i sintetici: `python src/build_synthetic.py`
+
+Le risposte di un'AI generativa cambiano a ogni richiesta: ripetendo i punti 3-5 si ottengono sintetici diversi. Per questo le risposte usate nei nostri esperimenti sono salvate nel repository e documentate in `registro_generazione.md`.
+
+## Metodo
+
+**Variabili (14).** Linguistiche: lunghezza, parole, punti esclamativi e interrogativi, quota di maiuscole, presenza di link, hashtag, sentiment (VADER). Fonte: follower in scala logaritmica, account verificato, età dell'account. Conversazione: rapporto follower/following, profondità della conversazione. Prime reazioni: risposte nei primi 30 minuti.
+
+**Modello.** MLP con uno strato nascosto da 16 neuroni (ReLU) e un'uscita sigmoide, addestrato con binary cross-entropy e discesa del gradiente a mini-batch. La baseline lineare è una regressione logistica.
+
+**Regole degli esperimenti.**
+- La divisione training/test (80/20, stratificata) è fissata una sola volta.
+- Il test set è sempre reale e sbilanciato come nella realtà; il bilanciamento si applica solo al training set.
+- Gli esempi mostrati all'AI generativa vengono solo dal training set.
+- Ogni metodo è ripetuto con 5 semi casuali, e riportiamo media e deviazione standard.
+
+**Controlli sui dati sintetici** (`build_synthetic.py`). Scartiamo i sintetici in tre casi:
+- non sono plausibili;
+- sono duplicati;
+- sono troppo simili a un rumour reale, nel testo (indice di Jaccard) o nelle variabili (distanza dal rumour reale più vicino).
+
+Misuriamo poi la varietà rispetto ai dati reali e quanto un classificatore riesce a distinguerli dai reali.
+
+## Risultati
+
+<!-- Inserire: tabella results/esperimenti_mlp.csv, grafico results/esperimenti_mlp.png,
+     grafico results/loss_mlp_nessuno.png, rapporto results/qualita_sintetici.txt, commento -->
+
+## Nota etica sui dati sintetici
+
+I rumour sintetici sono contenuti inventati da un'AI generativa e riguardano eventi fittizi. Sono stati creati solo per addestrare il modello e non devono essere diffusi come se fossero tweet reali.
+
+## Licenza
+
+Il codice è rilasciato con licenza **MIT** (vedi `LICENSE`). Abbiamo scelto la MIT perché è la licenza open source più permissiva e diffusa: chiunque può riutilizzare, modificare e ridistribuire il codice purché citi gli autori. Abbiamo confrontato le alternative su [choosealicense.com](https://choosealicense.com/).
+
+I **tweet reali** non sono inclusi: le annotazioni di PHEME sono rilasciate con licenza CC-BY, ma il contenuto dei tweet resta di proprietà di Twitter/X. Il repository contiene quindi solo numeri e ID (`features.csv`) e le istruzioni per scaricare i dati originali.
+
+## Acknowledgments e ruoli
+
+Vedi [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
+
+## Fonti
+
+- Zubiaga, A., Liakata, M., Procter, R. et al., dataset PHEME, [figshare](https://figshare.com/articles/dataset/PHEME_dataset_for_Rumour_Detection_and_Veracity_Classification/6392078).
+- Kochkina, E., Liakata, M., Zubiaga, A. (2018), *All-in-one: Multi-task Learning for Rumour Verification*, COLING.
+- Chawla, N. V. et al. (2002), *SMOTE: Synthetic Minority Over-sampling Technique*, Journal of Artificial Intelligence Research.
