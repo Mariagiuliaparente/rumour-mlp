@@ -2,7 +2,7 @@
 
 Progetto del corso di Data Mining and Text Analytics, Università IULM, a.a. 2026/27.
 
-Il progetto addestra un Multilayer Perceptron (MLP), scritto da zero in numpy, che distingue i tweet che diffondono **rumour** (informazioni non verificate) dai tweet che riportano notizie verificate durante eventi di breaking news. I dati sono quelli del dataset pubblico PHEME, in cui i rumour sono circa un terzo dei tweet: le classi sono sbilanciate.
+Il progetto addestra un Multilayer Perceptron (MLP) con scikit-learn che distingue i tweet che diffondono **rumour** (informazioni non verificate) dai tweet che riportano notizie verificate durante eventi di breaking news. I dati sono quelli del dataset pubblico PHEME, in cui i rumour sono circa un terzo dei tweet: le classi sono sbilanciate.
 
 Il progetto risponde a due domande:
 
@@ -31,7 +31,7 @@ rumour-mlp/
 ├── src/
 │   ├── feature_extractor.py         # dal thread PHEME al record, dal record alle variabili
 │   ├── prepare_features.py          # crea features.csv e fissa la divisione train/test
-│   ├── mlp_classifier.py            # MLP implementato da zero (numpy)
+│   ├── models.py                    # MLP e regressione logistica (scikit-learn)
 │   ├── balancing.py                 # oversampling, SMOTE, aggiunta dei sintetici
 │   ├── make_prompts.py              # prepara i prompt per l'AI generativa
 │   ├── build_synthetic.py           # filtra i sintetici e ne misura la qualità
@@ -102,7 +102,7 @@ Le risposte di un'AI generativa cambiano a ogni richiesta: ripetendo i punti 3-5
 
 **Variabili (14).** Linguistiche: lunghezza, parole, punti esclamativi e interrogativi, quota di maiuscole, presenza di link, hashtag, sentiment (VADER). Fonte: follower in scala logaritmica, account verificato, età dell'account. Conversazione: rapporto follower/following, profondità della conversazione. Prime reazioni: risposte nei primi 30 minuti.
 
-**Modello.** MLP con uno strato nascosto da 16 neuroni (ReLU) e un'uscita sigmoide, addestrato con binary cross-entropy e discesa del gradiente a mini-batch. La baseline lineare è una regressione logistica.
+**Modello.** MLP di scikit-learn (`MLPClassifier`) con uno strato nascosto da 16 neuroni (ReLU) e un'uscita sigmoide, addestrato per 60 epoche minimizzando la binary cross-entropy con l'ottimizzatore Adam (discesa del gradiente a mini-batch da 64 esempi, passo 0,01). La baseline lineare è una regressione logistica, cioè un MLP senza strato nascosto.
 
 **Regole degli esperimenti.**
 - La divisione training/test (80/20, stratificata) è fissata una sola volta.

@@ -24,7 +24,6 @@ matplotlib.use("Agg")  # salva i grafici su file senza aprire finestre
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (accuracy_score, average_precision_score, classification_report,
                              confusion_matrix, f1_score, precision_score, recall_score,
                              roc_auc_score)
@@ -33,7 +32,7 @@ from sklearn.preprocessing import StandardScaler
 
 from balancing import METODI, balance
 from feature_extractor import FEATURE_GROUPS
-from mlp_classifier import MLPClassifier
+from models import build_logistic, build_mlp, train_mlp
 
 
 # ----------------------------------------------------------------------
@@ -62,7 +61,7 @@ def load_synthetic(path, columns):
 # Metriche
 # ----------------------------------------------------------------------
 def metrics(model, X, y):
-    y_pred = model.predict(X)
+    y_pred = model.predict(X)  # classe prevista: rumour se la probabilità supera 0,5
     p = model.predict_proba(X)[:, 1]
     return {
         "accuratezza": accuracy_score(y, y_pred),
@@ -101,12 +100,13 @@ def run(df, gruppi, metodo, args, seed, verbose=True):
     rng = np.random.default_rng(seed)
     X_bal, y_bal = balance(metodo, X_fit, y_fit, rng, quota=args.quota, X_sintetici=X_sint)
 
+    loss = None
     if args.model == "logistica":
-        model = LogisticRegression(max_iter=1000, random_state=seed).fit(X_bal, y_bal)
+        model = build_logistic(seed).fit(X_bal, y_bal)
     else:
-        model = MLPClassifier(n_hidden=args.n_hidden, learning_rate=args.learning_rate,
-                              max_iterations=args.max_iterations, random_state=seed)
-        model.fit(X_bal, y_bal, X_val, y_val)
+        model = build_mlp(args.n_hidden, args.learning_rate, seed=seed)
+        loss = train_mlp(model, X_bal, y_bal, X_val, y_val, epochs=args.max_iterations,
+                         registra_loss=verbose)
 
     # Prestazioni sul training REALE (senza i campioni aggiunti) e sul test
     m_train, m_test = metrics(model, X_fit, y_fit), metrics(model, X_test, y_test)
@@ -130,17 +130,18 @@ def run(df, gruppi, metodo, args, seed, verbose=True):
     risultati = {"metodo": metodo, "seme": seed, "gruppi": " + ".join(gruppi),
                  **{f"train_{k}": v for k, v in m_train.items()},
                  **{f"test_{k}": v for k, v in m_test.items()}}
-    return model, risultati
+    return model, risultati, loss
 
 
 # ----------------------------------------------------------------------
 # Grafici
 # ----------------------------------------------------------------------
-def save_loss_plot(model, path):
+def save_loss_plot(loss, path):
+    loss_train, loss_val = loss
     plt.figure(figsize=(6, 4))
-    plt.plot(model.loss_history, label="training")
-    if model.val_loss_history:
-        plt.plot(model.val_loss_history, label="validation (reale, sbilanciato)")
+    plt.plot(loss_train, label="training")
+    if loss_val:
+        plt.plot(loss_val, label="validation (reale, sbilanciato)")
     plt.xlabel("Epoca")
     plt.ylabel("Binary cross-entropy")
     plt.title("Loss durante l'addestramento")
@@ -187,8 +188,8 @@ def main():
     parser.add_argument("--quota", type=float, default=1.0,
                         help="Quota della differenza tra classi da colmare (1 = classi pari)")
     parser.add_argument("--n_hidden", type=int, default=16)
-    parser.add_argument("--learning_rate", type=float, default=0.05)
-    parser.add_argument("--max_iterations", type=int, default=300)
+    parser.add_argument("--learning_rate", type=float, default=0.01)
+    parser.add_argument("--max_iterations", type=int, default=60, help="Epoche dell'MLP")
     parser.add_argument("--val_size", type=float, default=0.15)
     parser.add_argument("--test_event", type=str, default=None)
     parser.add_argument("--random_state", type=int, default=42)
@@ -213,7 +214,7 @@ def main():
         for metodo in metodi:
             for seed in range(args.semi):
                 print(f"Esperimento: {metodo}, seme {seed}")
-                _, r = run(df, list(FEATURE_GROUPS), metodo, args, seed, verbose=False)
+                _, r, _ = run(df, list(FEATURE_GROUPS), metodo, args, seed, verbose=False)
                 righe.append(r)
         dettaglio = pd.DataFrame(righe)
         dettaglio.to_csv(out / f"esperimenti_dettaglio_{args.model}.csv", index=False)
@@ -229,7 +230,7 @@ def main():
     if args.confronto:
         righe = []
         for gruppi in [[g] for g in FEATURE_GROUPS] + [list(FEATURE_GROUPS)]:
-            _, r = run(df, gruppi, args.bilanciamento, args, args.random_state, verbose=False)
+            _, r, _ = run(df, gruppi, args.bilanciamento, args, args.random_state, verbose=False)
             righe.append({k: r[k] for k in ["gruppi", "test_f1_rumour", "test_f1_macro",
                                              "test_roc_auc", "test_pr_auc"]})
         tabella = pd.DataFrame(righe).round(3)
@@ -238,9 +239,9 @@ def main():
         tabella.to_csv(out / f"confronto_gruppi_{args.model}.csv", index=False)
         return
 
-    model, _ = run(df, args.gruppi, args.bilanciamento, args, args.random_state)
+    _, _, loss = run(df, args.gruppi, args.bilanciamento, args, args.random_state)
     if args.model == "mlp":
-        save_loss_plot(model, out / f"loss_mlp_{args.bilanciamento}.png")
+        save_loss_plot(loss, out / f"loss_mlp_{args.bilanciamento}.png")
 
 
 if __name__ == "__main__":
