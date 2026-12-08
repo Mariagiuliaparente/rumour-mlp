@@ -22,6 +22,10 @@ from feature_extractor import ALL_FEATURES, extract_record, features_from_record
 
 LABEL_FOLDERS = {"rumours": 1, "non-rumours": 0}
 
+# I 5 eventi principali di PHEME, gli stessi usati nella letteratura (5.802 thread).
+# La versione estesa ne contiene altri 4 molto piccoli, che per scelta escludiamo.
+EVENTI_PRINCIPALI = ["charliehebdo", "ferguson", "germanwings", "ottawashooting", "sydneysiege"]
+
 
 def find_threads(data_dir: Path):
     """Restituisce (cartella del thread, nome dell'evento, etichetta) per ogni thread."""
@@ -39,12 +43,18 @@ def main():
                         help="Cartella in cui avete estratto l'archivio PHEME")
     parser.add_argument("--output", type=str, default="data/features.csv")
     parser.add_argument("--records", type=str, default="data/records.jsonl")
+    parser.add_argument("--eventi", nargs="+", default=EVENTI_PRINCIPALI,
+                        help="Eventi da includere (default: i 5 principali); 'tutti' per includerli tutti")
     parser.add_argument("--test_size", type=float, default=0.2)
     parser.add_argument("--random_state", type=int, default=42)
     args = parser.parse_args()
 
-    rows, records, errori = [], [], 0
+    tutti = args.eventi == ["tutti"]
+    rows, records, errori, esclusi = [], [], 0, set()
     for thread_dir, evento, label in find_threads(Path(args.data_dir)):
+        if not tutti and evento not in args.eventi:
+            esclusi.add(evento)
+            continue
         try:
             record = extract_record(thread_dir)
         except (FileNotFoundError, KeyError, ValueError) as e:
@@ -74,7 +84,10 @@ def main():
         for r in records:
             f.write(json.dumps({**r, "split": split_by_id[r["tweet_id"]]}, ensure_ascii=False) + "\n")
 
-    print(f"\nThread letti: {len(df)} (saltati: {errori})")
+    print(f"\nEventi inclusi: {', '.join(sorted(df['evento'].unique()))}")
+    if esclusi:
+        print(f"Eventi esclusi: {', '.join(sorted(esclusi))}")
+    print(f"Thread letti: {len(df)} (saltati: {errori})")
     print("\nDistribuzione delle classi (1 = rumour):")
     print(pd.crosstab(df["split"], df["label"], margins=True).to_string())
     print("\nThread per evento:")

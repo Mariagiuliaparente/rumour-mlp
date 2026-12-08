@@ -1,0 +1,21 @@
+
+Eventi inclusi: charliehebdo, ferguson, germanwings, ottawashooting, sydneysiege
+Eventi esclusi: ebola, gurlitt, prince, putinmissing
+Thread letti: 5802 (saltati: 0)
+
+Distribuzione delle classi (1 = rumour):
+label     0     1   All
+split                  
+test    766   395  1161
+train  3064  1577  4641
+All    3830  1972  5802
+
+Thread per evento:
+evento
+charliehebdo      2079
+sydneysiege       1221
+ferguson          1143
+ottawashooting     890
+germanwings        469
+
+File salvati: data/features.csv e data/records.jsonl

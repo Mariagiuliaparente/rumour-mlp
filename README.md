@@ -100,6 +100,8 @@ Le risposte di un'AI generativa cambiano a ogni richiesta: ripetendo i punti 3-5
 
 ## Metodo
 
+**Dati.** Usiamo i 5 eventi principali di PHEME (Charlie Hebdo, Ferguson, Germanwings, Ottawa, Sydney): 5.802 thread, di cui 1.972 rumour. I 4 eventi minori della versione estesa sono esclusi, per rendere i risultati confrontabili con la letteratura e il test su un evento escluso significativo per ogni evento (`prepare_features.py --eventi tutti` li include).
+
 **Variabili (14).** Linguistiche: lunghezza, parole, punti esclamativi e interrogativi, quota di maiuscole, presenza di link, hashtag, sentiment (VADER). Fonte: follower in scala logaritmica, account verificato, età dell'account. Conversazione: rapporto follower/following, profondità della conversazione. Prime reazioni: risposte nei primi 30 minuti.
 
 **Modello.** MLP di scikit-learn (`MLPClassifier`) con uno strato nascosto da 16 neuroni (ReLU) e un'uscita sigmoide, addestrato per 60 epoche minimizzando la binary cross-entropy con l'ottimizzatore Adam (discesa del gradiente a mini-batch da 64 esempi, passo 0,01). La baseline lineare è una regressione logistica, cioè un MLP senza strato nascosto.
