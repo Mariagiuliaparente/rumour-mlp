@@ -1,0 +1,6 @@
+gruppi,test_f1_rumour,test_f1_macro,test_roc_auc,test_pr_auc
+linguistiche,0.316,0.551,0.664,0.491
+fonte,0.044,0.418,0.592,0.419
+conversazione,0.158,0.473,0.601,0.423
+reazioni,0.0,0.398,0.542,0.368
+linguistiche + fonte + conversazione + reazioni,0.438,0.617,0.706,0.55

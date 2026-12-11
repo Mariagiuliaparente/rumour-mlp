@@ -161,7 +161,8 @@ def main():
                         help="Quota della differenza tra classi da colmare (1 = classi pari)")
     parser.add_argument("--n_hidden", type=int, default=16)
     parser.add_argument("--learning_rate", type=float, default=0.01)
-    parser.add_argument("--max_iterations", type=int, default=60, help="Epoche dell'MLP")
+    parser.add_argument("--max_iterations", type=int, default=10,
+                        help="Epoche dell'MLP (10: scelte sulla curva di validazione)")
     parser.add_argument("--val_size", type=float, default=0.15)
     parser.add_argument("--test_event", type=str, default=None)
     parser.add_argument("--random_state", type=int, default=42)

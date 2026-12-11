@@ -2,10 +2,7 @@
 MLP e regressione logistica (baseline), entrambi di scikit-learn.
 """
 
-import warnings
-
 import numpy as np
-from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import log_loss
 from sklearn.neural_network import MLPClassifier
@@ -24,21 +21,15 @@ def build_mlp(n_hidden: int = 16, learning_rate: float = 0.01,
     )
 
 
-def train_mlp(model: MLPClassifier, X, y, X_val=None, y_val=None, epochs: int = 60,
+def train_mlp(model: MLPClassifier, X, y, X_val=None, y_val=None, epochs: int = 10,
               registra_loss: bool = True):
-    """Addestra l'MLP; se registra_loss è True restituisce le loss di ogni epoca."""
-    if not registra_loss:
-        # Stesso addestramento in una sola chiamata, più veloce (niente curve)
-        model.set_params(max_iter=epochs, n_iter_no_change=epochs + 1)
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", category=ConvergenceWarning)
-            model.fit(X, y)
-        return [], []
-
+    """Addestra l'MLP un'epoca alla volta; se registra_loss è True restituisce le loss."""
     classes = np.array([0, 1])
     loss_train, loss_val = [], []
-    for _ in range(epochs):  # un'epoca alla volta, per registrare le loss
+    for _ in range(epochs):
         model.partial_fit(X, y, classes=classes)
+        if not registra_loss:  # le loss servono solo per il grafico
+            continue
         loss_train.append(log_loss(y, model.predict_proba(X)[:, 1], labels=classes))
         if X_val is not None:
             loss_val.append(log_loss(y_val, model.predict_proba(X_val)[:, 1], labels=classes))
