@@ -121,7 +121,38 @@ Misuriamo poi la varietà rispetto ai dati reali e quanto un classificatore ries
 
 ## Risultati
 
-<!-- Inserire: tabella results/esperimenti_mlp.csv, grafico results/esperimenti_mlp.png,
+### Esperimento 1 – Il modello sui dati sbilanciati
+
+5 eventi principali di PHEME (5.802 tweet, 34% rumour). Training 3.944 tweet (tolto il 15% di validation), test 1.161 tweet. MLP con 16 neuroni nascosti e 10 epoche, seme 42.
+
+| Modello | Recall rumour | Precision rumour | F1 rumour | F1 macro | ROC-AUC | PR-AUC |
+| --- | --- | --- | --- | --- | --- | --- |
+| Regressione logistica | 0,266 | 0,583 | 0,365 | 0,578 | 0,677 | 0,509 |
+| MLP | 0,342 | 0,608 | 0,438 | 0,617 | 0,706 | 0,550 |
+
+**Effetto dello sbilanciamento.** L'MLP riconosce l'89% dei non-rumour ma solo il 34% dei rumour, e la differenza è già presente in training (36%). Il modello prevede "rumour" per il 19% dei tweet, contro il 34% reale. L'accuratezza (70,1%) è di poco superiore al 66% di un modello che risponde sempre "non-rumour".
+
+**Scelta delle epoche.** Con 60 epoche la loss di validazione toccava il minimo intorno all'epoca 5-7 e poi risaliva (overfitting). Con 10 epoche resta piatta e il divario tra training e test scende da 5-11 a 1-5 punti.
+
+![Loss di training e di validazione](results/loss_mlp_nessuno.png)
+
+**Contributo dei gruppi di variabili** (MLP, test set):
+
+| Gruppo | F1 rumour | F1 macro | ROC-AUC | PR-AUC |
+| --- | --- | --- | --- | --- |
+| Linguistiche | 0,316 | 0,551 | 0,664 | 0,491 |
+| Conversazione | 0,158 | 0,473 | 0,601 | 0,423 |
+| Fonte | 0,044 | 0,418 | 0,592 | 0,419 |
+| Reazioni | 0,000 | 0,398 | 0,542 | 0,368 |
+| Tutti | 0,438 | 0,617 | 0,706 | 0,550 |
+
+Le variabili linguistiche portano la maggior parte del segnale. Con le sole prime reazioni il modello non riconosce nessun rumour: con un segnale così debole si rifugia nella classe maggioritaria.
+
+**Ipotesi per l'Esperimento 2.** Bilanciare il training dovrebbe alzare la recall dei rumour, abbassare la precision e cambiare poco ROC-AUC e PR-AUC. Se un metodo migliorasse anche le AUC, vorrebbe dire che aggiunge informazione e non si limita a spostare la soglia.
+
+### Esperimento 2 – Bilanciamento del training set
+
+<!-- Da completare -->
      grafico results/loss_mlp_nessuno.png, rapporto results/qualita_sintetici.txt, commento -->
 
 ## Nota etica sui dati sintetici
