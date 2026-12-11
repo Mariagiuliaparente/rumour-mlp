@@ -1,13 +1,5 @@
 """
-Tecniche per bilanciare il TRAINING set (il test set non si tocca mai).
-
-Tutte le funzioni lavorano su variabili già standardizzate e restituiscono
-(X, y) con i campioni aggiunti della classe minoritaria (rumour = 1).
-
-    nessuno       -> dati sbilanciati così come sono (baseline)
-    oversampling  -> duplica a caso rumour reali
-    smote         -> crea rumour interpolando tra un rumour reale e un suo vicino
-    llm           -> aggiunge rumour sintetici generati con l'AI generativa
+Metodi per bilanciare il training set: nessuno, oversampling, SMOTE, llm.
 """
 
 import numpy as np
@@ -30,10 +22,7 @@ def random_oversampling(X, y, n, rng):
 
 
 def smote(X, y, n, rng, k=5):
-    """
-    SMOTE (Chawla et al., 2002): per ogni nuovo campione si sceglie un rumour reale,
-    uno dei suoi k vicini rumour, e un punto a caso sul segmento che li unisce.
-    """
+    """SMOTE: nuovi rumour in un punto a caso tra un rumour reale e un suo vicino."""
     X_rumour = X[y == 1]
     vicini = NearestNeighbors(n_neighbors=k + 1).fit(X_rumour)
     _, indici = vicini.kneighbors(X_rumour)          # indici[:, 0] è il punto stesso

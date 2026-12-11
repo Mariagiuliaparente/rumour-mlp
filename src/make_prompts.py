@@ -1,14 +1,5 @@
 """
-Prepara i prompt per generare rumour sintetici con l'AI generativa.
-
-Ogni prompt mostra all'AI un piccolo gruppo DIVERSO di rumour reali, presi SOLO
-dal training set (mai dal test set, altrimenti il test non sarebbe più indipendente).
-Cambiare gli esempi a ogni prompt aumenta la varietà dei dati generati.
-
-    python src/make_prompts.py --n_prompt 30 --esempi 10 --per_prompt 50
-
-Poi incollate ogni prompt in un'AI generativa (ChatGPT, Claude, Gemini, Copilot Chat...)
-e salvate ogni risposta come data/synthetic/risposte/risposta_XX.jsonl
+Prepara i prompt per generare rumour sintetici, con esempi presi solo dal training set.
 """
 
 import argparse
@@ -47,8 +38,7 @@ def main():
 
     usati = []
     for p in range(args.n_prompt):
-        # Esempi diversi per ogni prompt: scorriamo l'ordine casuale senza ripetizioni
-        # finché è possibile, poi ricominciamo dall'inizio
+        # Esempi diversi in ogni prompt
         posizioni = [(p * args.esempi + i) % len(ordine) for i in range(args.esempi)]
         esempi = [rumour_train[ordine[i]] for i in posizioni]
         righe = "\n".join(json.dumps({k: e[k] for k in RECORD_FIELDS}, ensure_ascii=False)

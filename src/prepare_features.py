@@ -1,14 +1,5 @@
 """
-Legge tutti i thread di PHEME, calcola le variabili e fissa la divisione
-training/test una volta per tutte.
-
-Si esegue una sola volta, prima di ogni esperimento:
-    python src/prepare_features.py --data_dir data/raw
-
-Produce:
-    data/features.csv   -> variabili numeriche + evento + etichetta + split (va su GitHub)
-    data/records.jsonl  -> record piatti con il testo dei tweet (NON va su GitHub:
-                           serve solo per scegliere gli esempi da mostrare all'AI generativa)
+Estrae le variabili da PHEME e fissa la divisione training/test (si esegue una volta).
 """
 
 import argparse
@@ -22,8 +13,7 @@ from feature_extractor import ALL_FEATURES, extract_record, features_from_record
 
 LABEL_FOLDERS = {"rumours": 1, "non-rumours": 0}
 
-# I 5 eventi principali di PHEME, gli stessi usati nella letteratura (5.802 thread).
-# La versione estesa ne contiene altri 4 molto piccoli, che per scelta escludiamo.
+# I 5 eventi principali di PHEME (5.802 thread)
 EVENTI_PRINCIPALI = ["charliehebdo", "ferguson", "germanwings", "ottawashooting", "sydneysiege"]
 
 
@@ -70,8 +60,7 @@ def main():
 
     df = pd.DataFrame(rows, columns=["tweet_id", "evento", "label"] + ALL_FEATURES)
 
-    # Divisione training/test FISSA, stratificata sull'etichetta. Tutti gli esperimenti
-    # (sbilanciato, oversampling, SMOTE, AI generativa) usano lo stesso test set reale.
+    # Divisione 80/20 stratificata, uguale per tutti gli esperimenti
     train_idx, _ = train_test_split(df.index, test_size=args.test_size,
                                     random_state=args.random_state, stratify=df["label"])
     df["split"] = "test"

@@ -1,22 +1,5 @@
 """
-Controlla e filtra le risposte dell'AI generativa, poi calcola le variabili.
-
-    python src/build_synthetic.py
-
-I filtri, in ordine:
-  1. formato:   righe che non sono JSON valido o mancano di qualche campo
-  2. plausibilità: valori impossibili (testo oltre 150 caratteri, numeri negativi...)
-  3. duplicati: lo stesso testo generato più volte
-  4. fedeltà del testo: troppe parole in comune con un rumour reale del training set
-     (indice di Jaccard >= --soglia_jaccard) -> l'AI ha quasi copiato un esempio
-  5. fedeltà delle variabili: un tweet sintetico più vicino a un rumour reale di quanto
-     lo siano di solito due rumour reali tra loro (distanza sotto il quantile
-     --quantile_dcr) -> è una quasi-copia nello spazio delle variabili
-
-Alla fine scrive un rapporto sulla qualità dei dati sintetici:
-  - varietà: deviazione standard di ogni variabile, sintetici rispetto ai reali
-  - test del discriminatore: quanto bene una regressione logistica distingue
-    sintetici e reali (ROC-AUC 0.5 = indistinguibili, 1.0 = del tutto diversi)
+Filtra le risposte dell'AI generativa, calcola le variabili e misura la qualità dei sintetici.
 """
 
 import argparse
@@ -104,21 +87,21 @@ def main():
         print(msg)
         righe_report.append(msg)
 
-    # --- Dati reali di riferimento: SOLO rumour del training set -----------------
+    # Riferimento: rumour reali del training set
     df = pd.read_csv(args.features_file)
     reali = df[(df["split"] == "train") & (df["label"] == 1)]
     with open(args.records, encoding="utf-8") as f:
         testi_reali = [parole(r["text"]) for r in map(json.loads, f)
                        if r["label"] == 1 and r["split"] == "train"]
 
-    # --- 1-2. Formato e plausibilità ----------------------------------------------
+    # Filtri 1-2: formato e plausibilità
     record, non_json = parse_risposte(Path(args.risposte_dir))
     totale = len(record) + non_json
     plausibili = [r for r in record if is_plausible(r)]
     for r in plausibili:
         r["verified"] = str(r["verified"]).lower() in {"true", "1"}
 
-    # --- 3. Duplicati interni -----------------------------------------------------
+    # Filtro 3: duplicati
     visti, unici = set(), []
     for r in plausibili:
         chiave = " ".join(sorted(parole(r["text"])))
@@ -126,7 +109,7 @@ def main():
             visti.add(chiave)
             unici.append(r)
 
-    # --- 4. Fedeltà del testo -----------------------------------------------------
+    # Filtro 4: testo troppo simile a un reale
     for r in unici:
         r["jaccard_max"] = jaccard_max(r["text"], testi_reali)
     non_copiati = [r for r in unici if r["jaccard_max"] < args.soglia_jaccard]
@@ -134,14 +117,14 @@ def main():
     if not non_copiati:
         raise SystemExit("Nessun tweet sintetico ha superato i filtri: controllate le risposte.")
 
-    # --- 5. Fedeltà delle variabili (distanza dal rumour reale più vicino) --------
+    # Filtro 5: variabili troppo vicine a un reale
     sint = pd.DataFrame([{**features_from_record(r), "file": r["file"],
                           "jaccard_max": r["jaccard_max"]} for r in non_copiati])
     scaler = StandardScaler().fit(df.loc[df["split"] == "train", ALL_FEATURES])
     R = scaler.transform(reali[ALL_FEATURES])
     S = scaler.transform(sint[ALL_FEATURES])
 
-    # Distanza tipica tra due rumour reali: vicino più prossimo escluso sé stesso
+    # Distanza tipica tra due rumour reali
     d_reali = NearestNeighbors(n_neighbors=2).fit(R).kneighbors(R)[0][:, 1]
     soglia_dcr = np.quantile(d_reali, args.quantile_dcr)
     sint["dcr"] = NearestNeighbors(n_neighbors=1).fit(R).kneighbors(S)[0][:, 0]
@@ -152,7 +135,7 @@ def main():
     Path(args.output).parent.mkdir(parents=True, exist_ok=True)
     sint.to_csv(args.output, index=False)
 
-    # --- Rapporto -----------------------------------------------------------------
+    # Rapporto di qualità
     log("RUMOUR SINTETICI: FILTRI")
     log(f"Righe lette:                      {totale}")
     log(f"  scartate, non JSON:             {non_json}")
@@ -180,14 +163,14 @@ def main():
         log(tab.round(3).to_string())
         log("rapporto_dev_std < 1: i sintetici variano meno dei reali; > 1: variano di più.")
 
-        # Distanza media tra ogni punto e il suo vicino più prossimo nello stesso insieme
+        # Varietà interna: distanza media dal vicino più prossimo
         nn_s = NearestNeighbors(n_neighbors=2).fit(S).kneighbors(S)[0][:, 1].mean()
         log(f"\nDistanza media dal vicino più prossimo: reali {d_reali.mean():.3f}, "
             f"sintetici {nn_s:.3f}")
         log(f"Somiglianza testuale media con il reale più simile (Jaccard): "
             f"{sint['jaccard_max'].mean():.3f}")
 
-        # Test del discriminatore, su gruppi della stessa dimensione
+        # Test del discriminatore
         n = min(len(R), len(S))
         rng = np.random.default_rng(42)
         X_disc = np.vstack([R[rng.choice(len(R), n, replace=False)],

@@ -1,19 +1,5 @@
 """
-Estrazione delle variabili dai thread del dataset PHEME.
-
-Il lavoro è diviso in due passaggi:
-  1. extract_record(): legge i file JSON di un thread e produce un "record piatto"
-     (testo + pochi dati sull'account e sulle reazioni);
-  2. features_from_record(): trasforma il record in variabili numeriche.
-
-I tweet sintetici generati con l'AI generativa hanno lo stesso formato del record
-piatto, quindi passano per la STESSA funzione features_from_record(): reali e
-sintetici sono misurati esattamente nello stesso modo.
-
-Un thread PHEME è una cartella con:
-    source-tweet/ (o source-tweets/)  -> il tweet originale in JSON
-    reactions/                        -> le risposte, un file JSON ciascuna
-    structure.json                    -> l'albero della conversazione
+Estrazione delle 14 variabili dai thread PHEME (e dai record sintetici).
 """
 
 import json
@@ -25,24 +11,23 @@ import nltk
 import numpy as np
 from nltk.sentiment import SentimentIntensityAnalyzer
 
-# Il lessico di VADER va scaricato una volta sola (come stopwords e punkt a lezione)
+# Scarica il lessico di VADER la prima volta
 try:
     nltk.data.find("sentiment/vader_lexicon.zip")
 except LookupError:
     nltk.download("vader_lexicon")
 
-# Formato delle date nei JSON di Twitter, es. "Wed Jan 07 11:06:08 +0000 2015"
+# Formato delle date di Twitter
 TWITTER_DATE = "%a %b %d %H:%M:%S %z %Y"
 
-# Finestra (minuti) in cui contare le prime risposte. Il prompt per l'AI generativa
-# chiede "replies_first_30_min": se cambiate questo valore, cambiate anche il prompt.
+# Minuti in cui contare le prime risposte (deve coincidere con il prompt)
 MINUTI_REAZIONI = 30
 
-# Campi del record piatto: sono anche le chiavi che chiediamo all'AI generativa
+# Campi del record piatto (gli stessi chiesti all'AI generativa)
 RECORD_FIELDS = ["text", "followers_count", "friends_count", "verified",
                  "account_age_days", "conversation_depth", "replies_first_30_min"]
 
-# Gruppi di variabili: servono per il confronto richiesto dalla domanda di ricerca
+# Gruppi di variabili
 FEATURE_GROUPS = {
     "linguistiche": ["n_caratteri", "n_parole", "n_esclamativi", "n_interrogativi",
                      "quota_maiuscole", "ha_url", "n_hashtag", "sentiment"],
@@ -55,9 +40,6 @@ ALL_FEATURES = [name for group in FEATURE_GROUPS.values() for name in group]
 _sentiment = SentimentIntensityAnalyzer()
 
 
-# ----------------------------------------------------------------------
-# Funzioni di supporto
-# ----------------------------------------------------------------------
 def _read_json(path: Path) -> dict:
     with open(path, encoding="utf-8") as f:
         return json.load(f)
@@ -81,9 +63,6 @@ def _tree_depth(node) -> int:
     return 0
 
 
-# ----------------------------------------------------------------------
-# Passaggio 1: dai file JSON al record piatto
-# ----------------------------------------------------------------------
 def extract_record(thread_dir: Path) -> dict:
     """Legge un thread PHEME e restituisce il suo record piatto."""
     source_dirs = [d for d in thread_dir.glob("source-tweet*") if d.is_dir()]
@@ -93,7 +72,7 @@ def extract_record(thread_dir: Path) -> dict:
     user = tweet.get("user", {})
     t0 = _parse_date(tweet["created_at"])
 
-    # Risposte arrivate entro MINUTI_REAZIONI dalla pubblicazione
+    # Risposte arrivate entro MINUTI_REAZIONI
     risposte = 0
     for path in _json_files(thread_dir / "reactions"):
         minuti = (_parse_date(_read_json(path)["created_at"]) - t0).total_seconds() / 60
@@ -114,9 +93,6 @@ def extract_record(thread_dir: Path) -> dict:
     }
 
 
-# ----------------------------------------------------------------------
-# Passaggio 2: dal record piatto alle variabili numeriche
-# ----------------------------------------------------------------------
 def features_from_record(record: dict) -> dict:
     """Calcola le 14 variabili da un record piatto (reale o sintetico)."""
     text = str(record["text"])
@@ -124,7 +100,7 @@ def features_from_record(record: dict) -> dict:
     follower = max(int(record["followers_count"]), 0)
     following = max(int(record["friends_count"]), 0)
     return {
-        # Linguistiche: calcolate solo dal testo, così valgono anche per i sintetici
+        # Linguistiche (solo dal testo)
         "n_caratteri": len(text),
         "n_parole": len(text.split()),
         "n_esclamativi": text.count("!"),
@@ -132,10 +108,9 @@ def features_from_record(record: dict) -> dict:
         "quota_maiuscole": sum(c.isupper() for c in lettere) / max(len(lettere), 1),
         "ha_url": int("http" in text),
         "n_hashtag": len(re.findall(r"#\w+", text)),
-        # compound: da -1 (molto negativo) a +1 (molto positivo)
-        "sentiment": _sentiment.polarity_scores(text)["compound"],
-        # Fonte: log1p comprime i valori molto grandi (milioni di follower)
-        "log_follower": np.log1p(follower),
+        "sentiment": _sentiment.polarity_scores(text)["compound"],  # da -1 a +1
+        # Fonte
+        "log_follower": np.log1p(follower),  # log comprime i valori enormi
         "verificato": int(bool(record["verified"])),
         "eta_account_giorni": int(record["account_age_days"]),
         # Conversazione

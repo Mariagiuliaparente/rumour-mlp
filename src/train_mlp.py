@@ -1,19 +1,6 @@
 """
-Addestra e valuta il modello, confrontando le prestazioni in TRAINING e in TEST.
-
-Esempi:
-    python src/train_mlp.py                                  # MLP sui dati sbilanciati
-    python src/train_mlp.py --model logistica                # baseline lineare
-    python src/train_mlp.py --bilanciamento smote            # training bilanciato con SMOTE
-    python src/train_mlp.py --bilanciamento llm              # ... con rumour generati dall'AI
-    python src/train_mlp.py --esperimenti                    # tutti i metodi, 5 semi casuali
-    python src/train_mlp.py --confronto                      # contributo dei gruppi di variabili
-    python src/train_mlp.py --test_event germanwings         # test su un evento escluso
-
-Regole valide in ogni esperimento:
-  - il test set è sempre lo stesso, reale e sbilanciato come nella realtà;
-  - il bilanciamento si applica solo al training set;
-  - lo scaler si calcola solo sui rumour e non-rumour REALI del training set.
+Addestra e valuta il modello in training e in test (esempi d'uso nel README).
+Il test set resta reale e sbilanciato; il bilanciamento tocca solo il training.
 """
 
 import argparse
@@ -35,9 +22,6 @@ from feature_extractor import FEATURE_GROUPS
 from models import build_logistic, build_mlp, train_mlp
 
 
-# ----------------------------------------------------------------------
-# Dati
-# ----------------------------------------------------------------------
 def split_data(df, columns, args):
     """Training e test: la divisione fissa di prepare_features.py, oppure un evento escluso."""
     if args.test_event:
@@ -57,9 +41,6 @@ def load_synthetic(path, columns):
     return pd.read_csv(path)[columns].values
 
 
-# ----------------------------------------------------------------------
-# Metriche
-# ----------------------------------------------------------------------
 def metrics(model, X, y):
     y_pred = model.predict(X)  # classe prevista: rumour se la probabilità supera 0,5
     p = model.predict_proba(X)[:, 1]
@@ -75,19 +56,16 @@ def metrics(model, X, y):
     }
 
 
-# ----------------------------------------------------------------------
-# Un esperimento
-# ----------------------------------------------------------------------
 def run(df, gruppi, metodo, args, seed, verbose=True):
     columns = [c for g in gruppi for c in FEATURE_GROUPS[g]]
     X_train, X_test, y_train, y_test = split_data(df, columns, args)
 
-    # Validation set ricavato dal training REALE: serve solo per le curve di loss
+    # Validation set: solo per le curve di loss
     X_fit, X_val, y_fit, y_val = train_test_split(
         X_train, y_train, test_size=args.val_size,
         random_state=args.random_state, stratify=y_train)
 
-    # Standardizzazione calcolata solo sui dati reali di training
+    # Standardizzazione calcolata solo sul training reale
     scaler = StandardScaler().fit(X_fit)
     X_fit, X_val, X_test = scaler.transform(X_fit), scaler.transform(X_val), scaler.transform(X_test)
 
@@ -108,7 +86,7 @@ def run(df, gruppi, metodo, args, seed, verbose=True):
         loss = train_mlp(model, X_bal, y_bal, X_val, y_val, epochs=args.max_iterations,
                          registra_loss=verbose)
 
-    # Prestazioni sul training REALE (senza i campioni aggiunti) e sul test
+    # Prestazioni sul training reale e sul test
     m_train, m_test = metrics(model, X_fit, y_fit), metrics(model, X_test, y_test)
 
     if verbose:
@@ -133,9 +111,6 @@ def run(df, gruppi, metodo, args, seed, verbose=True):
     return model, risultati, loss
 
 
-# ----------------------------------------------------------------------
-# Grafici
-# ----------------------------------------------------------------------
 def save_loss_plot(loss, path):
     loss_train, loss_val = loss
     plt.figure(figsize=(6, 4))
@@ -173,9 +148,6 @@ def save_experiment_plot(sintesi, path):
     print(f"Grafico del confronto salvato in {path}")
 
 
-# ----------------------------------------------------------------------
-# Programma principale
-# ----------------------------------------------------------------------
 def main():
     parser = argparse.ArgumentParser(description="Addestra e valuta MLP o regressione logistica")
     parser.add_argument("--features_file", type=str, default="data/features.csv")
