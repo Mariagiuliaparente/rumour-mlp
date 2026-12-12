@@ -1,0 +1,33 @@
+RUMOUR SINTETICI: FILTRI
+Righe lette:                      1500
+  scartate, non JSON:             13
+  scartate, campi o valori errati: 0
+  scartate, duplicati:            0
+  scartate, testo troppo simile:  0 (Jaccard >= 0.5)
+  scartate, variabili troppo vicine a un reale: 5 (distanza < 0.556, quantile 0.05 dei reali)
+Rumour sintetici finali:          1482
+Rumour reali nel training set:    1577
+
+VARIETÀ: deviazione standard delle variabili (scala originale)
+                                 media_reali  media_sintetici  dev_std_reali  dev_std_sintetici  rapporto_dev_std
+n_caratteri                          119.890          106.540         20.942             15.888             0.759
+n_parole                              16.372           16.268          4.078              2.751             0.675
+n_esclamativi                          0.021            0.119          0.196              0.620             3.171
+n_interrogativi                        0.039            0.333          0.225              0.737             3.281
+quota_maiuscole                        0.135            0.078          0.110              0.099             0.897
+ha_url                                 0.641            0.244          0.480              0.430             0.896
+n_hashtag                              0.943            0.421          0.887              0.498             0.561
+sentiment                             -0.255           -0.162          0.391              0.385             0.984
+log_follower                          12.015            9.856          2.743              3.277             1.195
+verificato                             0.672            0.389          0.470              0.488             1.038
+eta_account_giorni                  1958.945         1640.592        697.995            896.555             1.284
+log_rapporto_follower_following        5.646            3.140          3.666              3.353             0.915
+profondita_conversazione               4.076            4.507          3.428              3.007             0.877
+risposte_primi_minuti                  8.691           11.399          7.414             11.202             1.511
+rapporto_dev_std < 1: i sintetici variano meno dei reali; > 1: variano di più.
+
+Distanza media dal vicino più prossimo: reali 1.300, sintetici 1.201
+Somiglianza testuale media con il reale più simile (Jaccard): 0.162
+
+Test del discriminatore (reali vs sintetici), ROC-AUC: 0.889
+0.5 = indistinguibili; vicino a 1 = l'AI genera dati riconoscibili come diversi.
