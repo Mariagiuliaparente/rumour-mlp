@@ -123,7 +123,7 @@ Misuriamo poi la varietà rispetto ai dati reali e quanto un classificatore ries
 
 ### Esperimento 1 – Il modello sui dati sbilanciati
 
-5 eventi principali di PHEME (5.802 tweet, 34% rumour). Training 3.944 tweet (tolto il 15% di validation), test 1.161 tweet. MLP con 16 neuroni nascosti e 10 epoche, seme 42.
+5 eventi principali di PHEME (5.802 tweet, 34% rumour). Training 3.944 tweet (tolto il 15% di validation), test 1.161 tweet. MLP con 16 neuroni nascosti e 10 epoche, una sola esecuzione con il seme 42 (`python src/train_mlp.py` e `python src/train_mlp.py --model logistica`).
 
 | Modello | Recall rumour | Precision rumour | F1 rumour | F1 macro | ROC-AUC | PR-AUC |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -150,14 +150,50 @@ Le variabili linguistiche portano la maggior parte del segnale. Con le sole prim
 
 **Ipotesi per l'Esperimento 2.** Bilanciare il training dovrebbe alzare la recall dei rumour, abbassare la precision e cambiare poco ROC-AUC e PR-AUC. Se un metodo migliorasse anche le AUC, vorrebbe dire che aggiunge informazione e non si limita a spostare la soglia.
 
-### Esperimento 2 – Bilanciamento del training set
 
-<!-- Da completare -->
-     grafico results/loss_mlp_nessuno.png, rapporto results/qualita_sintetici.txt, commento -->
+### Esperimento 2: sbilanciamento delle classi e dati sintetici
 
+**Domande.** (1) Lo sbilanciamento del dataset (34% di rumour) influisce sulle prestazioni del modello sul test? (2) Rumour sintetici generati con l'AI generativa funzionano come tecnica di data augmentation per bilanciare le classi?
+
+**Come è stato condotto.** Il training set reale (3.944 tweet, dopo aver separato il 15% per la validation) è stato portato al 50% di rumour aggiungendo 1.264 rumour con tre metodi, confrontati con l'assenza di bilanciamento:
+
+- **oversampling**: duplicazione casuale di rumour reali;
+- **smote**: nuovi rumour creati per interpolazione tra rumour reali vicini;
+- **llm**: rumour sintetici generati con Claude Opus 5.5 (ragionamento Medio) a partire da 30 prompt con 10 esempi reali ciascuno, presi solo dal training. Dei 1.500 generati ne restano 1.482 dopo i filtri (formato, duplicati, somiglianza testuale, distanza dai rumour reali). Procedura in `data/synthetic/registro_generazione.md`, controllo di qualità in `results/qualita_sintetici.txt`.
+
+Il test set è sempre reale e non viene mai bilanciato (1.161 tweet, 34% rumour). Ogni metodo è stato eseguito con 5 semi casuali (0–4): la tabella riporta media ± deviazione standard. Comando: `python src/train_mlp.py --esperimenti`.
+
+| Bilanciamento | Recall rumour | Precision rumour | F1 rumour | F1 macro | ROC-AUC | PR-AUC |
+|---|---|---|---|---|---|---|
+| nessuno | 0,405 ± 0,039 | 0,557 ± 0,010 | 0,468 ± 0,025 | 0,623 ± 0,011 | 0,695 ± 0,006 | 0,535 ± 0,012 |
+| oversampling | 0,663 ± 0,039 | 0,473 ± 0,013 | 0,551 ± 0,007 | 0,620 ± 0,010 | 0,694 ± 0,004 | 0,531 ± 0,007 |
+| smote | 0,664 ± 0,042 | 0,468 ± 0,009 | 0,548 ± 0,014 | 0,616 ± 0,008 | 0,690 ± 0,007 | 0,529 ± 0,014 |
+| llm | 0,563 ± 0,046 | 0,471 ± 0,008 | 0,513 ± 0,019 | 0,611 ± 0,007 | 0,665 ± 0,002 | 0,470 ± 0,006 |
+
+![Confronto dei metodi di bilanciamento](results/esperimenti_mlp.png)
+
+Matrici di confusione sul test con il seme 42 (`python src/train_mlp.py --bilanciamento smote` e `--bilanciamento llm`):
+
+| Bilanciamento | Rumour trovati | Rumour persi | Falsi allarmi | Non-rumour corretti |
+|---|---|---|---|---|
+| nessuno | 135 | 260 | 87 | 679 |
+| smote | 268 | 127 | 290 | 476 |
+| llm | 203 | 192 | 235 | 531 |
+
+**Nota sui numeri.** La riga "nessuno" non coincide con l'Esperimento 1 (F1 0,438, ROC-AUC 0,706) perché l'Esperimento 1 è una singola esecuzione con il seme 42, mentre qui si riporta la media di 5 semi. Il confronto tra i metodi va fatto all'interno di questa tabella.
+
+**Risultati.**
+
+1. *Lo sbilanciamento ha un effetto sul test.* Addestrato sui dati originali, il modello favorisce la classe maggioritaria e riconosce solo il 40% dei rumour. Oversampling e SMOTE portano la recall al 66% e abbassano la precision dal 56% al 47%, mentre ROC-AUC e PR-AUC restano invariate. Il bilanciamento non migliora la capacità del modello di distinguere le classi: sposta solo il punto in cui decide "rumour". L'F1 dei rumour sale, ma l'F1 macro resta intorno a 0,62 perché il guadagno sui rumour è compensato da più falsi allarmi (con SMOTE circa 1,5 per ogni rumour in più trovato).
+2. *I dati sintetici generati con l'AI funzionano peggio delle tecniche semplici.* Rispetto a SMOTE, l'llm alza meno la recall (0,56 contro 0,66) e costa circa 2,2 falsi allarmi per ogni rumour in più trovato. È l'unico metodo che abbassa ROC-AUC (0,695 → 0,665) e PR-AUC (0,535 → 0,470), con differenze molto più grandi della variabilità tra i semi. La spiegazione più probabile è lo stereotipo emerso nel controllo di qualità: i rumour sintetici sono più spesso dubitativi (punti interrogativi), scritti da account piccoli e non verificati, con pochi link e hashtag, mentre i rumour reali contengono spesso un link (64%) e vengono da account verificati (67%). Un classificatore distingue i sintetici dai reali con ROC-AUC 0,889: il modello impara in parte da un tipo di rumour che nel test non c'è.
+
+In tutti i metodi il divario tra training e test resta piccolo (al massimo 0,06 punti), quindi il bilanciamento non introduce overfitting.
+
+**Limiti.** I risultati riguardano un solo modello di AI generativa, un solo prompt e 14 variabili numeriche: un prompt diverso o la generazione del testo completo dei tweet potrebbero dare dati più realistici. Inoltre l'effetto di oversampling e SMOTE è simile a un abbassamento della soglia di decisione, che si potrebbe testare direttamente senza aggiungere dati.
+    
 ## Nota etica sui dati sintetici
 
-I rumour sintetici sono contenuti inventati da un'AI generativa e riguardano eventi fittizi. Sono stati creati solo per addestrare il modello e non devono essere diffusi come se fossero tweet reali.
+I rumour sintetici sono contenuti inventati da un'AI generativa e riguardano eventi fittizi. Sono stati creati solo per addestrare il modello e non devono essere diffusi come se fossero tweet reali. Per generare i dati sintetici, piccoli gruppi di tweet pubblici del training set sono stati inviati come esempi a Claude Opus 5.5 (ragionamento Medio).
 
 ## Licenza
 

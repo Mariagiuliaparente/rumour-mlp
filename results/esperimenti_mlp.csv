@@ -1,0 +1,7 @@
+,train_f1_rumour,train_f1_rumour,test_recall_rumour,test_recall_rumour,test_precision_rumour,test_precision_rumour,test_f1_rumour,test_f1_rumour,test_f1_macro,test_f1_macro,test_roc_auc,test_roc_auc,test_pr_auc,test_pr_auc
+,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+metodo,,,,,,,,,,,,,,
+nessuno,0.524,0.02,0.405,0.039,0.557,0.01,0.468,0.025,0.623,0.011,0.695,0.006,0.535,0.012
+oversampling,0.604,0.008,0.663,0.039,0.473,0.013,0.551,0.007,0.62,0.01,0.694,0.004,0.531,0.007
+smote,0.603,0.006,0.664,0.042,0.468,0.009,0.548,0.014,0.616,0.008,0.69,0.007,0.529,0.014
+llm,0.559,0.013,0.563,0.046,0.471,0.008,0.513,0.019,0.611,0.007,0.665,0.002,0.47,0.006
