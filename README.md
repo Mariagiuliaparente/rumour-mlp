@@ -50,7 +50,7 @@ rumour-mlp/
 ### 2. Scaricare il repository
 
 ```bash
-git clone https://github.com/<utente>/rumour-mlp.git
+git clone https://github.com/<Mariagiuliaparente>/rumour-mlp.git
 cd rumour-mlp
 ```
 
@@ -197,7 +197,9 @@ I rumour sintetici sono contenuti inventati da un'AI generativa e riguardano eve
 
 ## Licenza
 
-Il codice è rilasciato con licenza **MIT** (vedi `LICENSE`). Abbiamo scelto la MIT perché è la licenza open source più permissiva e diffusa: chiunque può riutilizzare, modificare e ridistribuire il codice purché citi gli autori. Abbiamo confrontato le alternative su [choosealicense.com](https://choosealicense.com/).
+Il codice è rilasciato con licenza **MIT** (vedi `LICENSE`). L'abbiamo scelta dopo averla confrontata su [choosealicense.com](https://choosealicense.com/) con la GPL-3.0 e la Apache-2.0. La MIT permette a chiunque di usare, modificare e ridistribuire il codice, anche in progetti chiusi o commerciali, con un solo obbligo: mantenere i nomi degli autori e il testo della licenza. La GPL-3.0 avrebbe obbligato chi riusa il nostro codice a rilasciare anche il proprio progetto con la stessa licenza: per un progetto didattico, pensato per essere riprodotto e riutilizzato, ci è sembrato un vincolo eccessivo. La Apache-2.0 è altrettanto permissiva, ma aggiunge clausole sui brevetti e l'obbligo di segnalare le modifiche apportate ai file, che per un progetto di queste dimensioni non servono. La MIT è infine breve, facile da capire e la più diffusa su GitHub, coerente con l'obiettivo di rendere il progetto visibile e riproducibile.
+
+La licenza MIT riguarda il codice. I dati derivati da PHEME restano soggetti alla licenza CC-BY del dataset originale, che chiede di citarne gli autori.
 
 I **tweet reali** non sono inclusi: le annotazioni di PHEME sono rilasciate con licenza CC-BY, ma il contenuto dei tweet resta di proprietà di Twitter/X. Il repository contiene quindi solo numeri e ID (`features.csv`) e le istruzioni per scaricare i dati originali.
 
