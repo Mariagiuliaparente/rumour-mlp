@@ -50,7 +50,7 @@ rumour-mlp/
 ### 2. Scaricare il repository
 
 ```bash
-git clone https://github.com/<Mariagiuliaparente>/rumour-mlp.git
+git clone https://github.com/Mariagiuliaparente/rumour-mlp.git
 cd rumour-mlp
 ```
 
@@ -85,7 +85,7 @@ python src/train_mlp.py --esperimenti
 python src/train_mlp.py --confronto
 
 # 6. Robustezza: test su un evento escluso dall'addestramento
-python src/train_mlp.py --test_event germanwings
+python src/train_mlp.py --test_event germanwings --results_dir results/germanwings
 ```
 
 ### 5. Rigenerare tutto da zero (facoltativo)
