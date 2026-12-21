@@ -190,6 +190,18 @@ Matrici di confusione sul test con il seme 42 (`python src/train_mlp.py --bilanc
 In tutti i metodi il divario tra training e test resta piccolo (in media al massimo 0,07), quindi il bilanciamento non introduce overfitting.
 
 **Limiti.** I risultati riguardano un solo modello di AI generativa, un solo prompt e 14 variabili numeriche: un prompt diverso o la generazione del testo completo dei tweet potrebbero dare dati più realistici. Inoltre l'effetto di oversampling e SMOTE è simile a un abbassamento della soglia di decisione, che si potrebbe testare direttamente senza aggiungere dati.
+
+**Generalizzazione a eventi nuovi.** Nella divisione casuale training/test i tweet di uno stesso evento compaiono in entrambi gli insiemi. Per una prova più severa abbiamo escluso un evento alla volta dall'addestramento e lo abbiamo usato come test (senza bilanciamento, seme 42):
+
+| Evento escluso | Tweet di test | Quota di rumour | Recall rumour | F1 macro | ROC-AUC |
+| --- | --- | --- | --- | --- | --- |
+| Charlie Hebdo | 2.079 | 22,0% | 0,655 | 0,602 | 0,714 |
+| Ferguson | 1.143 | 24,8% | 0,141 | 0,519 | 0,556 |
+| Germanwings | 469 | 50,7% | 0,265 | 0,501 | 0,563 |
+| Ottawa | 890 | 52,8% | 0,219 | 0,488 | 0,671 |
+| Sydney | 1.221 | 42,8% | 0,241 | 0,535 | 0,673 |
+
+Con la divisione casuale la ROC-AUC è 0,706. Su Charlie Hebdo il risultato è simile, su Ottawa e Sydney scende a circa 0,67, mentre su Ferguson e Germanwings è poco sopra il caso (0,5). La capacità di riconoscere i rumour dipende quindi molto dall'evento, e i risultati della divisione casuale non si possono estendere automaticamente a un evento nuovo. Una spiegazione possibile è che la quota di rumour e il modo di scrivere cambiano da un evento all'altro. I valori vengono da una sola esecuzione per evento. Comando: `python src/train_mlp.py --test_event <evento> --results_dir results/<evento>`, dove `<evento>` è `charliehebdo`, `ferguson`, `germanwings`, `ottawashooting` o `sydneysiege`.
     
 ## Nota etica sui dati sintetici
 
