@@ -2,11 +2,11 @@
 
 Progetto del corso di Data Mining and Text Analytics, Università IULM, a.a. 2026/27.
 
-Il progetto addestra un Multilayer Perceptron (MLP) con scikit-learn che distingue i tweet che diffondono **rumour** (informazioni non verificate) dai tweet che riportano notizie verificate durante eventi di breaking news. I dati sono quelli del dataset pubblico PHEME, in cui i rumour sono circa un terzo dei tweet: le classi sono sbilanciate.
+Il progetto addestra un Multilayer Perceptron (MLP) con scikit-learn che distingue i tweet che diffondono **rumour** (informazioni non ancora verificate al momento della pubblicazione) dai tweet **non-rumour**, cioè non classificati come rumour dagli annotatori, durante eventi di breaking news. Un rumour non è per forza falso: può rivelarsi vero, falso o restare non verificato. I dati sono quelli del dataset pubblico PHEME, in cui i rumour sono circa un terzo dei tweet: le classi sono sbilanciate.
 
 Il progetto risponde a due domande:
 
-1. **In che misura** un MLP, addestrato su caratteristiche del testo, dell'account e delle prime reazioni, riesce a distinguere i rumour dalle notizie verificate?
+1. **In che misura** un MLP, addestrato su caratteristiche del testo, dell'account e delle prime reazioni, riesce a distinguere i rumour dai non-rumour?
 2. **Quanto funziona l'AI generativa come tecnica di data augmentation?** Confrontiamo il modello addestrato sui dati sbilanciati con lo stesso modello addestrato su dati bilanciati in tre modi: duplicando rumour reali, con SMOTE e con rumour sintetici generati da un'AI generativa.
 
 ## Struttura del repository
@@ -62,6 +62,8 @@ conda activate rumour_mlp
 ```
 
 In alternativa, da Anaconda Navigator: *Environments → Import* e selezionare `environment.yml`. In Visual Studio Code, cliccare sulla versione di Python in basso a destra e selezionare l'interprete `rumour_mlp`.
+
+**Primo avvio.** La prima volta serve una connessione a internet: il programma scarica da solo il lessico VADER di NLTK, usato per calcolare il sentiment. Dalle volte successive funziona anche offline.
 
 ### 4. Eseguire gli esperimenti (dati già inclusi)
 
