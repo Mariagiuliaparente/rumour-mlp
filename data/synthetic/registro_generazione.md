@@ -1,8 +1,6 @@
 # Registro della generazione dei dati sintetici
 
-Compilate una riga per ogni prompt inviato all'AI generativa. Serve a rendere
-riproducibile l'esperimento: chi legge deve sapere quale modello, quando e con
-quali impostazioni ha prodotto ogni file di risposte.
+Ogni riga corrisponde a un prompt inviato all'AI generativa e indica quale modello, quando, con quali impostazioni e da chi è stato generato ogni file di risposte. Serve a rendere riproducibile l'esperimento.
 
 | Prompt | File di risposta | Strumento e modello | Data | Impostazioni (es. temperatura) | Chi | Note |
 | --- | --- | --- | --- | --- | --- | --- |
