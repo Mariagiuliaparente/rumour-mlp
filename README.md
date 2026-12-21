@@ -187,7 +187,7 @@ Matrici di confusione sul test con il seme 42 (`python src/train_mlp.py --bilanc
 1. *Lo sbilanciamento ha un effetto sul test.* Addestrato sui dati originali, il modello favorisce la classe maggioritaria e riconosce solo il 40% dei rumour. Oversampling e SMOTE portano la recall al 66% e abbassano la precision dal 56% al 47%, mentre ROC-AUC e PR-AUC restano invariate. Il bilanciamento non migliora la capacità del modello di distinguere le classi: sposta solo il punto in cui decide "rumour". L'F1 dei rumour sale, ma l'F1 macro resta intorno a 0,62 perché il guadagno sui rumour è compensato da più falsi allarmi (con SMOTE circa 1,5 per ogni rumour in più trovato).
 2. *I dati sintetici generati con l'AI funzionano peggio delle tecniche semplici.* Rispetto a SMOTE, l'llm alza meno la recall (0,56 contro 0,66) e costa circa 2,2 falsi allarmi per ogni rumour in più trovato. È l'unico metodo che abbassa ROC-AUC (0,695 → 0,665) e PR-AUC (0,535 → 0,470), con differenze molto più grandi della variabilità tra i semi. La spiegazione più probabile è lo stereotipo emerso nel controllo di qualità: i rumour sintetici sono più spesso dubitativi (punti interrogativi), scritti da account piccoli e non verificati, con pochi link e hashtag, mentre i rumour reali contengono spesso un link (64%) e vengono da account verificati (67%). Un classificatore distingue i sintetici dai reali con ROC-AUC 0,889: il modello impara in parte da un tipo di rumour che nel test non c'è.
 
-In tutti i metodi il divario tra training e test resta piccolo (al massimo 0,06 punti), quindi il bilanciamento non introduce overfitting.
+In tutti i metodi il divario tra training e test resta piccolo (in media al massimo 0,07), quindi il bilanciamento non introduce overfitting.
 
 **Limiti.** I risultati riguardano un solo modello di AI generativa, un solo prompt e 14 variabili numeriche: un prompt diverso o la generazione del testo completo dei tweet potrebbero dare dati più realistici. Inoltre l'effetto di oversampling e SMOTE è simile a un abbassamento della soglia di decisione, che si potrebbe testare direttamente senza aggiungere dati.
     
@@ -209,6 +209,6 @@ Vedi [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md).
 
 ## Fonti
 
-- Zubiaga, A., Liakata, M., Procter, R. et al., dataset PHEME, [figshare](https://figshare.com/articles/dataset/PHEME_dataset_for_Rumour_Detection_and_Veracity_Classification/6392078).
+- Kochkina, E., Liakata, M., Zubiaga, A. (2018), *PHEME dataset for Rumour Detection and Veracity Classification*, [figshare](https://figshare.com/articles/dataset/PHEME_dataset_for_Rumour_Detection_and_Veracity_Classification/6392078).
 - Kochkina, E., Liakata, M., Zubiaga, A. (2018), *All-in-one: Multi-task Learning for Rumour Verification*, COLING.
 - Chawla, N. V. et al. (2002), *SMOTE: Synthetic Minority Over-sampling Technique*, Journal of Artificial Intelligence Research.
