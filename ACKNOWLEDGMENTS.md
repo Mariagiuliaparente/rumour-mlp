@@ -4,7 +4,7 @@ Gli autori ringraziano:
 
 - gli autori del dataset **PHEME** (A. Zubiaga, M. Liakata, R. Procter, G. Wong Sak Hoi, E. Kochkina, Università di Warwick, con Swissinfo), usato per tutti gli esperimenti;
 - il **Prof. Alessandro Bruno**, il cui repository [perceptron](https://github.com/alessandrobruno10/perceptron) è servito da modello per la struttura del progetto;
-- gli strumenti di **AI generativa** usati nel progetto: **Claude Opus 5.5** (Anthropic, tramite claude.ai), con cui abbiamo sviluppato in vibe coding il codice e la prima stesura della documentazione e generato i rumour sintetici (ragionamento Medio, una chat nuova ed in incognito per ogni prompt; dettagli in `data/synthetic/registro_generazione.md`); **GitHub Copilot** in Visual Studio Code, usato per farci spiegare il codice e per correggere gli errori durante lo sviluppo.
+- gli strumenti di **AI generativa** usati nel progetto: **Claude Opus 5.5** (Anthropic, tramite claude.ai), con cui abbiamo sviluppato in vibe coding il codice e la prima stesura della documentazione e generato i rumour sintetici (ragionamento Medio, una chat nuova e in incognito per ogni prompt; dettagli in `data/synthetic/registro_generazione.md`); **GitHub Copilot** in Visual Studio Code, usato per farci spiegare il codice e per correggere gli errori durante lo sviluppo.
 
 ## Contributi degli autori
 
