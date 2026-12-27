@@ -142,9 +142,9 @@ Misuriamo poi la varietà rispetto ai dati reali e quanto un classificatore ries
 **Effetto dello sbilanciamento.** L'MLP riconosce l'89% dei non-rumour ma solo il 34% dei rumour, e la differenza è già presente in training (36%). Il modello prevede "rumour" per il 19% dei tweet, contro il 34% reale. L'accuratezza (70,1%) è di poco superiore al 66% di un modello che risponde sempre "non-rumour".
 
 **Scelta delle epoche.** Con 60 epoche la loss di validazione toccava il minimo intorno all'epoca 5-7 e poi risaliva (overfitting). Con 10 epoche resta piatta e il divario tra training e test scende da 5-11 a 1-5 punti. La cross-validation (vedi Scelta degli iperparametri) lo conferma: con 16 neuroni, passare da 10 a 30 epoche non migliora la ROC-AUC di validazione (0,714 contro 0,715) e aumenta il divario tra training e validazione da 0,03 a 0,05.
-Il grafico con 60 epoche è in results/epoche_60/loss_mlp_nessuno.png (python src/train_mlp.py --max_iterations 60 --results_dir results/epoche_60).
+Il grafico con 60 epoche è in `results/epoche_60/loss_mlp_nessuno.png` (`python src/train_mlp.py --max_iterations 60 --results_dir results/epoche_60`).
 
-![Loss di training e di validazione](results/loss_mlp_nessuno.png)
+![Loss con 10 epoche](results/loss_mlp_nessuno.png)
 
 ![Loss con 60 epoche](results/epoche_60/loss_mlp_nessuno.png)
 
