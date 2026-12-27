@@ -35,8 +35,10 @@ rumour-mlp/
 │   ├── balancing.py                 # oversampling, SMOTE, aggiunta dei sintetici
 │   ├── make_prompts.py              # prepara i prompt per l'AI generativa
 │   ├── build_synthetic.py           # filtra i sintetici e ne misura la qualità
-│   └── train_mlp.py                 # addestramento, valutazione, esperimenti
+│   ├── train_mlp.py                 # addestramento, valutazione, esperimenti
+│   └── tune_mlp.py                  # scelta degli iperparametri (cross-validation)
 └── results/                         # grafici e tabelle generati
+    └── epoche_60/                   # curva di loss con 60 epoche
 ```
 
 ## Come riprodurre il progetto
@@ -88,6 +90,9 @@ python src/train_mlp.py --confronto
 
 # 6. Robustezza: test su un evento escluso dall'addestramento
 python src/train_mlp.py --test_event germanwings --results_dir results/germanwings
+
+# 7. Scelta degli iperparametri: cross-validation a 5 fold sul solo training set
+python src/tune_mlp.py
 ```
 
 ### 5. Rigenerare tutto da zero (facoltativo)
@@ -107,6 +112,8 @@ Le risposte di un'AI generativa cambiano a ogni richiesta: ripetendo i punti 3-5
 **Variabili (14).** Linguistiche: lunghezza, parole, punti esclamativi e interrogativi, quota di maiuscole, presenza di link, hashtag, sentiment (VADER). Fonte: follower in scala logaritmica, account verificato, età dell'account. Conversazione: rapporto follower/following, profondità della conversazione. Prime reazioni: risposte nei primi 30 minuti.
 
 **Modello.** MLP di scikit-learn (`MLPClassifier`) con uno strato nascosto da 16 neuroni (ReLU) e un'uscita sigmoide, addestrato per 10 epoche (scelte sulla curva di validazione: oltre, la loss di validazione risale) minimizzando la binary cross-entropy con l'ottimizzatore Adam (discesa del gradiente a mini-batch da 64 esempi, passo 0,01). La baseline lineare è una regressione logistica, cioè un MLP senza strato nascosto.
+
+**Scelta degli iperparametri.** Abbiamo confrontato 4, 8, 16, 32 e 64 neuroni nascosti, due valori del passo (0,001 e 0,01) e 10 o 30 epoche con una cross-validation a 5 fold sul solo training set, senza usare il test set (`python src/tune_mlp.py`). La ROC-AUC di validazione varia tra 0,70 e 0,72 per quasi tutte le configurazioni con passo 0,01, una differenza inferiore alla variabilità tra i fold (circa 0,02). Le reti più grandi aumentano invece il divario tra training e validazione: con 64 neuroni e 30 epoche passa da 0,03 a 0,11, segno di overfitting. Con il passo 0,001 e 10 epoche il modello non arriva a convergenza. Abbiamo quindi tenuto la configurazione più semplice tra le migliori: 16 neuroni, passo 0,01, 10 epoche (ROC-AUC di validazione 0,714). Il seme 42 fissa la divisione in fold; ogni fold usa un seme diverso (0–4) per i pesi iniziali.
 
 **Regole degli esperimenti.**
 - La divisione training/test (80/20, stratificata) è fissata una sola volta.
@@ -134,9 +141,12 @@ Misuriamo poi la varietà rispetto ai dati reali e quanto un classificatore ries
 
 **Effetto dello sbilanciamento.** L'MLP riconosce l'89% dei non-rumour ma solo il 34% dei rumour, e la differenza è già presente in training (36%). Il modello prevede "rumour" per il 19% dei tweet, contro il 34% reale. L'accuratezza (70,1%) è di poco superiore al 66% di un modello che risponde sempre "non-rumour".
 
-**Scelta delle epoche.** Con 60 epoche la loss di validazione toccava il minimo intorno all'epoca 5-7 e poi risaliva (overfitting). Con 10 epoche resta piatta e il divario tra training e test scende da 5-11 a 1-5 punti.
+**Scelta delle epoche.** Con 60 epoche la loss di validazione toccava il minimo intorno all'epoca 5-7 e poi risaliva (overfitting). Con 10 epoche resta piatta e il divario tra training e test scende da 5-11 a 1-5 punti. La cross-validation (vedi Scelta degli iperparametri) lo conferma: con 16 neuroni, passare da 10 a 30 epoche non migliora la ROC-AUC di validazione (0,714 contro 0,715) e aumenta il divario tra training e validazione da 0,03 a 0,05.
+Il grafico con 60 epoche è in results/epoche_60/loss_mlp_nessuno.png (python src/train_mlp.py --max_iterations 60 --results_dir results/epoche_60).
 
 ![Loss di training e di validazione](results/loss_mlp_nessuno.png)
+
+![Loss con 60 epoche](results/epoche_60/loss_mlp_nessuno.png)
 
 **Contributo dei gruppi di variabili** (MLP, test set):
 
