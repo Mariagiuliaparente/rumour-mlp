@@ -66,7 +66,7 @@ conda activate rumour_mlp
 
 In alternativa, da Anaconda Navigator: *Environments → Import* e selezionare `environment.yml`. In Visual Studio Code, cliccare sulla versione di Python in basso a destra e selezionare l'interprete `rumour_mlp`.
 
-## Librerie da installare
+**Librerie da installare**
 
 Il progetto usa **Python 3.13** e le seguenti librerie:
 
