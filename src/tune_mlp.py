@@ -21,7 +21,7 @@ from models import build_mlp, train_mlp
 warnings.filterwarnings("ignore", category=ConvergenceWarning)
 
 
-def valuta(X, y, n_hidden, learning_rate, epochs, n_fold, random_state):
+def valuta(X, y, n_hidden, learning_rate, batch_size, epochs, n_fold, random_state):
     """Media e deviazione standard delle misure sui fold di validazione."""
     fold = StratifiedKFold(n_splits=n_fold, shuffle=True, random_state=random_state)
     righe = []
@@ -30,7 +30,7 @@ def valuta(X, y, n_hidden, learning_rate, epochs, n_fold, random_state):
         scaler = StandardScaler().fit(X[idx_fit])
         X_fit, X_val = scaler.transform(X[idx_fit]), scaler.transform(X[idx_val])
 
-        model = build_mlp(n_hidden, learning_rate, seed=i)
+        model = build_mlp(n_hidden, learning_rate, batch_size, seed=i)
         train_mlp(model, X_fit, y[idx_fit], epochs=epochs, registra_loss=False)
 
         p_fit = model.predict_proba(X_fit)[:, 1]
@@ -51,9 +51,13 @@ def main():
     parser.add_argument("--neuroni", type=int, nargs="+", default=[4, 8, 16, 32, 64])
     parser.add_argument("--passi", type=float, nargs="+", default=[0.001, 0.01])
     parser.add_argument("--epoche", type=int, nargs="+", default=[10, 30])
+    parser.add_argument("--batch", type=int, nargs="+", default=[64],
+                        help="Dimensioni del mini-batch da confrontare")
     parser.add_argument("--n_fold", type=int, default=5)
     parser.add_argument("--random_state", type=int, default=42)
     parser.add_argument("--results_dir", type=str, default="results")
+    parser.add_argument("--nome_file", type=str, default="scelta_iperparametri_mlp.csv",
+                        help="Nome della tabella salvata in results_dir")
     args = parser.parse_args()
 
     df = pd.read_csv(args.features_file)
@@ -65,13 +69,15 @@ def main():
     for n_hidden in args.neuroni:
         for passo in args.passi:
             for epoche in args.epoche:
-                media, dev = valuta(X, y, n_hidden, passo, epoche,
-                                    args.n_fold, args.random_state)
-                righe.append({"neuroni": n_hidden, "passo": passo, "epoche": epoche,
-                              **media.to_dict(),
-                              "dev_std_roc_auc_validazione": dev["roc_auc_validazione"]})
-                print(f"neuroni {n_hidden:>2}, passo {passo}, epoche {epoche:>2}: "
-                      f"ROC-AUC validazione {media['roc_auc_validazione']:.3f}")
+                for batch in args.batch:
+                    media, dev = valuta(X, y, n_hidden, passo, batch, epoche,
+                                        args.n_fold, args.random_state)
+                    righe.append({"neuroni": n_hidden, "passo": passo, "epoche": epoche,
+                                  "batch": batch, **media.to_dict(),
+                                  "dev_std_roc_auc_validazione": dev["roc_auc_validazione"]})
+                    print(f"neuroni {n_hidden:>2}, passo {passo}, epoche {epoche:>2}, "
+                          f"batch {batch:>3}: "
+                          f"ROC-AUC validazione {media['roc_auc_validazione']:.3f}")
 
     risultati = pd.DataFrame(righe).round(3)
     risultati["divario_training_validazione"] = (
@@ -81,8 +87,8 @@ def main():
 
     out = Path(args.results_dir)
     out.mkdir(exist_ok=True)
-    risultati.to_csv(out / "scelta_iperparametri_mlp.csv", index=False)
-    print(f"\nTabella salvata in {out / 'scelta_iperparametri_mlp.csv'}")
+    risultati.to_csv(out / args.nome_file, index=False)
+    print(f"\nTabella salvata in {out / args.nome_file}")
 
 
 if __name__ == "__main__":

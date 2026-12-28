@@ -1,0 +1,6 @@
+neuroni,passo,epoche,batch,roc_auc_training,roc_auc_validazione,pr_auc_validazione,f1_rumour_validazione,dev_std_roc_auc_validazione,divario_training_validazione
+16,0.01,10,16,0.749,0.71,0.53,0.44,0.021,0.039
+16,0.01,10,32,0.751,0.712,0.537,0.459,0.022,0.039
+16,0.01,10,64,0.748,0.714,0.538,0.462,0.022,0.034
+16,0.01,10,128,0.74,0.712,0.534,0.464,0.024,0.028
+16,0.01,10,256,0.743,0.718,0.541,0.452,0.017,0.025
