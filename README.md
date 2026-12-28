@@ -66,6 +66,18 @@ conda activate rumour_mlp
 
 In alternativa, da Anaconda Navigator: *Environments → Import* e selezionare `environment.yml`. In Visual Studio Code, cliccare sulla versione di Python in basso a destra e selezionare l'interprete `rumour_mlp`.
 
+## Librerie da installare
+
+Il progetto usa **Python 3.13** e le seguenti librerie:
+
+- `numpy`
+- `pandas`
+- `scikit-learn`
+- `matplotlib`
+- `nltk`
+
+Si installano tutte insieme creando l'ambiente conda dal file `environment.yml`.
+
 **Primo avvio.** La prima volta serve una connessione a internet: il programma scarica da solo il lessico VADER di NLTK, usato per calcolare il sentiment. Dalle volte successive funziona anche offline.
 
 ### 4. Eseguire gli esperimenti (dati già inclusi)
