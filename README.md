@@ -217,6 +217,7 @@ Matrici di confusione sul test con il seme 42 (`python src/train_mlp.py --bilanc
 In tutti i metodi il divario tra training e test resta piccolo (in media al massimo 0,07), quindi il bilanciamento non introduce overfitting.
 
 **Limiti.** I risultati riguardano un solo modello di AI generativa, un solo prompt e 14 variabili numeriche: un prompt diverso o la generazione del testo completo dei tweet potrebbero dare dati più realistici. Inoltre l'effetto di oversampling e SMOTE è simile a un abbassamento della soglia di decisione, che si potrebbe testare direttamente senza aggiungere dati.
+Infine il modello usa le risposte ricevute nei primi 30 minuti e la profondità della conversazione, informazioni che non esistono ancora quando il tweet viene pubblicato. Così com'è, quindi, non può riconoscere un rumour appena esce.
 
 **Generalizzazione a eventi nuovi.** Nella divisione casuale training/test i tweet di uno stesso evento compaiono in entrambi gli insiemi. Per una prova più severa abbiamo escluso un evento alla volta dall'addestramento e lo abbiamo usato come test (senza bilanciamento, seme 42):
 
